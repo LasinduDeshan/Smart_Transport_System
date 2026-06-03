@@ -1,0 +1,12 @@
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\bin\Debug\net9.0\BuildingBlocks.deps.json
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\bin\Debug\net9.0\BuildingBlocks.dll
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\bin\Debug\net9.0\BuildingBlocks.pdb
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\obj\Debug\net9.0\BuildingBlocks.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\obj\Debug\net9.0\BuildingBlocks.AssemblyInfoInputs.cache
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\obj\Debug\net9.0\BuildingBlocks.AssemblyInfo.cs
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\obj\Debug\net9.0\BuildingBlocks.csproj.CoreCompileInputs.cache
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\obj\Debug\net9.0\BuildingBlocks.sourcelink.json
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\obj\Debug\net9.0\BuildingBlocks.dll
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\obj\Debug\net9.0\refint\BuildingBlocks.dll
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\obj\Debug\net9.0\BuildingBlocks.pdb
+C:\Users\Lasindu\Documents\GitHub\Smart_Transport_System\Shared\BuildingBlocks\obj\Debug\net9.0\ref\BuildingBlocks.dll

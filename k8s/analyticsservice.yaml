@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analyticsservice-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: analyticsservice
+  template:
+    metadata:
+      labels:
+        app: analyticsservice
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: analyticsservice
+          image: smarttransportsystem-analyticsservice
+          imagePullPolicy: Never
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Development"
+            - name: KafkaBootstrapServers
+              valueFrom:
+                configMapKeyRef:
+                  name: transport-config
+                  key: KAFKA_BOOTSTRAP_SERVERS
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20

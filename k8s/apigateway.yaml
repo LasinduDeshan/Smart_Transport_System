@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apigateway-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: apigateway
+  template:
+    metadata:
+      labels:
+        app: apigateway
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: apigateway
+          image: smarttransportsystem-apigateway
+          imagePullPolicy: Never
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Development"
+            - name: ReverseProxy__Clusters__user_cluster__Destinations__dest1__Address
+              value: "http://userservice-service:8080"
+            - name: ReverseProxy__Clusters__route_cluster__Destinations__dest1__Address
+              value: "http://routeservice-service:8080"
+            - name: ReverseProxy__Clusters__tracking_cluster__Destinations__dest1__Address
+              value: "http://trackingservice-service:8080"
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: apigateway-service
+spec:
+  ports:
+    - port: 80
+      targetPort: 8080
+  selector:
+    app: apigateway

@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: userservice-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: userservice
+  template:
+    metadata:
+      labels:
+        app: userservice
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: userservice
+          image: smarttransportsystem-userservice
+          imagePullPolicy: Never
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Development"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: transport-secrets
+                  key: postgres-password
+            - name: ConnectionStrings__DefaultConnection
+              value: "Host=postgres-service;Port=5432;Database=transport_userdb;Username=postgres;Password=$(POSTGRES_PASSWORD)"
+            - name: JwtSettings__Secret
+              valueFrom:
+                secretKeyRef:
+                  name: transport-secrets
+                  key: jwt-secret
+            - name: JwtSettings__Issuer
+              valueFrom:
+                configMapKeyRef:
+                  name: transport-config
+                  key: JWT_ISSUER
+            - name: JwtSettings__Audience
+              valueFrom:
+                configMapKeyRef:
+                  name: transport-config
+                  key: JWT_AUDIENCE
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: userservice-service
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: userservice

@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trackingservice-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: trackingservice
+  template:
+    metadata:
+      labels:
+        app: trackingservice
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: trackingservice
+          image: smarttransportsystem-trackingservice
+          imagePullPolicy: Never
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Development"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: transport-secrets
+                  key: postgres-password
+            - name: ConnectionStrings__DefaultConnection
+              value: "Host=postgres-service;Port=5432;Database=transport_trackingdb;Username=postgres;Password=$(POSTGRES_PASSWORD)"
+            - name: RedisConnection
+              valueFrom:
+                configMapKeyRef:
+                  name: transport-config
+                  key: REDIS_CONNECTION
+            - name: KafkaBootstrapServers
+              valueFrom:
+                configMapKeyRef:
+                  name: transport-config
+                  key: KAFKA_BOOTSTRAP_SERVERS
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: trackingservice-service
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: trackingservice

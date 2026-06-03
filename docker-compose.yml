@@ -1,0 +1,148 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: transport_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: transport_redis
+    ports:
+      - "6379:6379"
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.3.0
+    container_name: transport_zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: confluentinc/cp-kafka:7.3.0
+    container_name: transport_kafka
+    ports:
+      - "9092:9092"
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+
+  userservice:
+    image: smarttransportsystem-userservice
+    build:
+      context: .
+      dockerfile: Services/UserService/Dockerfile
+    container_name: transport_userservice
+    ports:
+      - "5182:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=transport_userdb;Username=postgres;Password=password
+      - JwtSettings__Secret=SuperSecretKeyForSmartTransportSystem123!_2026
+      - JwtSettings__Issuer=SmartTransportSystem
+      - JwtSettings__Audience=SmartTransportSystem
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  routeservice:
+    image: smarttransportsystem-routeservice
+    build:
+      context: .
+      dockerfile: Services/RouteService/Dockerfile
+    container_name: transport_routeservice
+    ports:
+      - "5012:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=transport_routedb;Username=postgres;Password=password
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  trackingservice:
+    image: smarttransportsystem-trackingservice
+    build:
+      context: .
+      dockerfile: Services/TrackingService/Dockerfile
+    container_name: transport_trackingservice
+    ports:
+      - "5256:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=transport_trackingdb;Username=postgres;Password=password
+      - RedisConnection=redis:6379
+      - KafkaBootstrapServers=kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      kafka:
+        condition: service_started
+
+  notificationservice:
+    image: smarttransportsystem-notificationservice
+    build:
+      context: .
+      dockerfile: Services/NotificationService/Dockerfile
+    container_name: transport_notificationservice
+    ports:
+      - "5080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - KafkaBootstrapServers=kafka:9092
+    depends_on:
+      - kafka
+
+  analyticsservice:
+    image: smarttransportsystem-analyticsservice
+    build:
+      context: .
+      dockerfile: Services/AnalyticsService/Dockerfile
+    container_name: transport_analyticsservice
+    ports:
+      - "5090:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - KafkaBootstrapServers=kafka:9092
+    depends_on:
+      - kafka
+
+  apigateway:
+    image: smarttransportsystem-apigateway
+    build:
+      context: .
+      dockerfile: ApiGateway/Dockerfile
+    container_name: transport_apigateway
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ReverseProxy__Clusters__user_cluster__Destinations__dest1__Address=http://userservice:8080
+      - ReverseProxy__Clusters__route_cluster__Destinations__dest1__Address=http://routeservice:8080
+      - ReverseProxy__Clusters__tracking_cluster__Destinations__dest1__Address=http://trackingservice:8080
+    depends_on:
+      - userservice
+      - routeservice
+      - trackingservice
+
+volumes:
+  postgres_data:
